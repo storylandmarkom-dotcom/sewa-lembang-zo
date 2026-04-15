@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Sewa E-Scooter - Story Land</title>
+    <style>
+        body { font-family: sans-serif; background: #f4f4f4; padding: 20px; }
+        .card { background: white; max-width: 500px; margin: auto; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #d32f2f; margin-bottom: 5px; font-size: 18px; }
+        .header-sub { text-align: center; font-weight: bold; margin-bottom: 20px; border-bottom: 2px solid #d32f2f; padding-bottom: 10px; font-size: 14px; }
+        .rules { background: #fff5f5; padding: 12px; font-size: 11px; border-radius: 5px; margin-bottom: 15px; border: 1px solid #ffcdd2; line-height: 1.4; }
+        label { display: block; font-weight: bold; margin-top: 10px; font-size: 13px; }
+        input, select { width: 100%; padding: 10px; margin: 5px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        canvas { border: 1px solid #333; width: 100%; height: 150px; background: white; border-radius: 5px; margin-top: 5px; touch-action: none; }
+        .btn-submit { width: 100%; padding: 15px; background: #2e7d32; color: white; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; margin-top: 15px; }
+        .btn-clear { background: #757575; color: white; padding: 5px 10px; border: none; border-radius: 3px; font-size: 11px; margin-top: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>FORM SEWA E-SCOOTER</h2>
+    <div class="header-sub">STORY LAND LEMBANG PARK N ZOO</div>
+
+    <div class="rules">
+        <strong>Ketentuan:</strong> [cite: 1]<br>
+        - E-Scooter Besar: Max 2 Dewasa + 1 Anak (tinggi max 120cm). [cite: 1]<br>
+        - Pengemudi E-Scooter Besar wajib memiliki SIM & usia < 60 thn. [cite: 1]<br>
+        - E-Scooter Kecil: Usia 12 - 60 tahun. [cite: 1]<br>
+        - Kecelakaan & kerusakan akibat lalai adalah tanggung jawab pengemudi. [cite: 1]
+    </div>
+
+    <form id="rentalForm">
+        <label>Nama Lengkap:</label>
+        <input type="text" id="nama" name="nama" required>
+        
+        <label>Umur:</label>
+        <input type="number" id="umur" name="umur" required>
+        
+        <label>Alamat:</label>
+        <input type="text" id="alamat" name="alamat" required>
+        
+        <label>No. Handphone:</label>
+        <input type="tel" id="hp" name="hp" required>
+        
+        <label>Jenis E-Scooter:</label>
+        <select id="jenis" name="jenis">
+            <option value="E-Scooter Besar">E-Scooter Besar</option>
+            <option value="E-Scooter Kecil">E-Scooter Kecil</option>
+        </select>
+        
+        <label>No. Unit E-Scooter:</label>
+        <input type="text" id="no_unit" name="no_unit" required>
+
+        <label>Tanda Tangan Konsumen:</label>
+        <canvas id="sig-pad"></canvas>
+        <button type="button" class="btn-clear" id="clear">Hapus Tanda Tangan</button>
+
+        <p style="font-size: 11px; font-style: italic; margin-top: 15px;">
+            "Dengan ini menyatakan sanggup dan setuju mengikuti peraturan yang sudah ditetapkan." [cite: 1]
+        </p>
+
+        <button type="submit" class="btn-submit" id="submitBtn">KIRIM DATA SEWA</button>
+    </form>
+</div>
+
+<script>
+    // URL Apps Script Anda
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbyg1Uay4vnjhR6g88BdYXl-pMRoYsB2JSCpXyTyP9YAICOpY3n3iDf3iICcl75itsct/exec';
+    
+    const canvas = document.getElementById('sig-pad');
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+
+    // Fungsi menggambar tanda tangan
+    function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+            x: (e.clientX || e.touches[0].clientX) - rect.left,
+            y: (e.clientY || e.touches[0].clientY) - rect.top
+        };
+    }
+    canvas.addEventListener('mousedown', () => drawing = true);
+    window.addEventListener('mouseup', () => { drawing = false; ctx.beginPath(); });
+    canvas.addEventListener('mousemove', (e) => {
+        if (!drawing) return;
+        const pos = getPos(e);
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+    });
+    
+    // Support HP
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); drawing = true; });
+    canvas.addEventListener('touchmove', (e) => { e.preventDefault(); if(!drawing) return; const pos = getPos(e.touches[0]); ctx.lineTo(pos.x, pos.y); ctx.stroke(); });
+
+    document.getElementById('clear').onclick = () => ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Kirim Data
+    document.getElementById('rentalForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = "Mengirim...";
+
+        const data = {
+            nama: document.getElementById('nama').value,
+            umur: document.getElementById('umur').value,
+            alamat: document.getElementById('alamat').value,
+            hp: document.getElementById('hp').value,
+            jenis: document.getElementById('jenis').value,
+            no_unit: document.getElementById('no_unit').value,
+            ttd: canvas.toDataURL()
+        };
+
+        fetch(scriptURL, { 
+            method: 'POST', 
+            body: JSON.stringify(data),
+            mode: 'no-cors' // Penting untuk menghindari error CORS di browser
+        })
+        .then(() => {
+            alert('Data Sewa Berhasil Terkirim ke Spreadsheet!');
+            location.reload();
+        })
+        .catch(error => {
+            alert('Terjadi kesalahan! Cek koneksi atau setting Apps Script.');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = "KIRIM DATA SEWA";
+        });
+    });
+</script>
+</body>
+</html>
